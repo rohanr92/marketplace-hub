@@ -103,8 +103,19 @@ export async function pushOrderToShopify(orderRowId: string, tenantId: string) {
       }
     }
 
-    if (variantId) lineItems.push({ variantId, quantity: qty, requiresShipping: true });
-    else unmatched.push(sku || "(no sku)");
+    if (variantId) {
+      // Show the ACTUAL marketplace price the customer paid (per unit), not the Shopify price.
+      // Mirakl: price_unit = unit price; price = line total. requiresShipping stays true so the
+      // item is still fulfillable from Shopify.
+      const unit = (l.price_unit != null) ? Number(l.price_unit)
+                 : (l.price != null && qty) ? Number(l.price) / qty
+                 : null;
+      const li: any = { variantId, quantity: qty, requiresShipping: true };
+      if (unit != null && Number.isFinite(unit) && unit > 0) {
+        li.priceSet = { shopMoney: { amount: unit.toFixed(2), currencyCode: raw.currency_iso_code ?? "USD" } };
+      }
+      lineItems.push(li);
+    } else unmatched.push(sku || "(no sku)");
   }
 
   if (lineItems.length === 0) throw new Error(`No line items matched Shopify variants. Unmatched: ${unmatched.join(", ")}`);
