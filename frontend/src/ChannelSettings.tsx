@@ -108,7 +108,7 @@ export default function ChannelSettings() {
             <tbody>
               {s.rules.map((r: any) => (
                 <tr key={r.id}>
-                  <td>{r.scope.toUpperCase()}</td>
+                  <td>{r.scope === "title" ? "NAME" : r.scope.toUpperCase()}</td>
                   <td className="mono">{r.value}</td>
                   <td><strong>{r.amount}</strong></td>
                   <td><button className="btn btn-danger" onClick={() => delRule(r.id)}>Remove</button></td>
@@ -180,9 +180,10 @@ function BulkRuleAdder({ onBulk }: { onBulk: (scope: string, values: string[], a
   const [amount, setAmount] = useState("0");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const byName = scope === "title";
   async function run() {
-    const values = text.split(/[\s,]+/).map((v) => v.trim()).filter(Boolean);
-    if (values.length === 0) { setMsg("Paste at least one SKU or UPC"); return; }
+    const values = text.split(byName ? /[\n,]+/ : /[\s,]+/).map((v) => v.trim()).filter(Boolean);
+    if (values.length === 0) { setMsg(byName ? "Type at least one product name" : "Paste at least one SKU or UPC"); return; }
     setBusy(true); setMsg("");
     try {
       const r = await onBulk(scope, values, parseInt(amount) || 0);
@@ -193,19 +194,20 @@ function BulkRuleAdder({ onBulk }: { onBulk: (scope: string, values: string[], a
   return (
     <div style={{ marginTop: 16, padding: 16, border: "1px solid #e6e8ee", borderRadius: 10, background: "#fafbfc" }}>
       <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 2 }}>Bulk list (exempt from buffer, or set a custom buffer)</div>
-      <div className="conn-sub" style={{ marginBottom: 12 }}>Paste many SKUs or UPCs at once. Set Buffer to 0 to exempt them — those items always send full stock.</div>
+      <div className="conn-sub" style={{ marginBottom: 12 }}>{byName ? "Type product names (one per line). Any catalog item whose title contains the text gets this buffer. Set Buffer to 0 to exempt them — those items always send full stock." : "Paste many SKUs or UPCs at once. Set Buffer to 0 to exempt them — those items always send full stock."}</div>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start", flexWrap: "wrap" }}>
         <div className="field" style={{ margin: 0 }}>
           <label>Match by</label>
           <select className="loc-select" value={scope} onChange={(e) => setScope(e.target.value)}>
             <option value="upc">By UPC</option>
             <option value="sku">By SKU</option>
+            <option value="title">By name</option>
           </select>
         </div>
         <div className="field" style={{ margin: 0, flex: 1, minWidth: 260 }}>
-          <label>Values (one per line, or comma / space separated)</label>
+          <label>{byName ? "Product names (one per line)" : "Values (one per line, or comma / space separated)"}</label>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4}
-            placeholder={"810205995311\n810205995328\n810205995335"}
+            placeholder={byName ? "Nora Loafer\nLola Loafer\nOporto Suede Loafer" : "810205995311\n810205995328\n810205995335"}
             style={{ width: "100%", border: "1px solid #e6e8ee", borderRadius: 8, padding: "9px 11px", fontSize: 13, fontFamily: "ui-monospace, Menlo, monospace", resize: "vertical" }} />
         </div>
         <div className="field" style={{ margin: 0 }}>
