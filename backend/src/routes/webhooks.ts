@@ -30,7 +30,7 @@ async function verifyShopifyHmac(raw: Buffer, hmac: string | undefined, shopDoma
   // 2) per-connection secret, looked up by shop domain
   if (shopDomain) {
     const conns = await db.connection.findMany({ where: { type: "shopify" } });
-    const conn = conns.find((c) => c.baseUrl.includes(shopDomain.replace(".myshopify.com", "")));
+    const conn = conns.find((c) => c.baseUrl.toLowerCase() === shopDomain.toLowerCase());
     if (conn && (conn as any).webhookSecretEnc) {
       try {
         const secret = decrypt((conn as any).webhookSecretEnc);
@@ -68,7 +68,7 @@ export async function webhookRoutes(app: FastifyInstance) {
     setImmediate(async () => {
       try {
         const conns = await db.connection.findMany({ where: { type: "shopify" } });
-        const conn = conns.find((c) => c.baseUrl.includes(shopDomain.replace(".myshopify.com", "")));
+        const conn = conns.find((c) => c.baseUrl.toLowerCase() === shopDomain.toLowerCase());
         if (!conn) return;
         const tenantId = conn.tenantId;
 
@@ -135,7 +135,7 @@ export async function webhookRoutes(app: FastifyInstance) {
     setImmediate(async () => {
       try {
         const conns = await db.connection.findMany({ where: { type: "shopify" } });
-        const conn = conns.find((c) => c.baseUrl.includes(shopDomain.replace(".myshopify.com", "")));
+        const conn = conns.find((c) => c.baseUrl.toLowerCase() === shopDomain.toLowerCase());
         if (!conn) return;
         const tenantId = conn.tenantId;
 
